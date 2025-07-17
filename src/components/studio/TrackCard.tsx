@@ -2,30 +2,9 @@ import React, { useState } from "react";
 import { FaPlay, FaPause, FaMusic } from "react-icons/fa";
 import { useAppStore } from "@/lib/store";
 import Image from 'next/image';
-import { formatDuration } from "@/lib/utils";
 import { useAudioDuration } from "@/components/ui/AudioDurationCalculator";
-
-export interface TrackCardProps {
-  albumArt?: string;
-  title: string;
-  artist: string;
-  duration: string;
-  isSunoAI: boolean;
-  genre?: string;
-  id: string;
-  logo?: string;
-  audioUrl?: string;
-  songImage?: string; // Additional song image prop
-  coverArt?: {
-    asset?: {
-      url?: string;
-    };
-    hotspot?: {
-      x?: number;
-      y?: number;
-    };
-  }; // Sanity coverArt structure
-}
+import { TrackCardProps } from "@/types/track";
+import { getOptimizedImageUrl, transformTrackToPlayable } from "@/lib/transformers";
 
 export default function TrackCard({ 
   albumArt, 
@@ -66,31 +45,19 @@ export default function TrackCard({
     if (isCurrent && isPlaying) {
       setIsPlaying(false);
     } else {
-      // Convert duration string to seconds for the store
-      let durationSeconds = 0;
-      if (typeof displayDuration === 'string' && displayDuration.includes(':')) {
-        const durationParts = displayDuration.split(':');
-        const mins = parseInt(durationParts[0]);
-        const secs = parseInt(durationParts[1]);
-        if (!isNaN(mins) && !isNaN(secs)) {
-          durationSeconds = mins * 60 + secs;
-        }
-      } else if (typeof displayDuration === 'string' && !isNaN(Number(displayDuration))) {
-        durationSeconds = Number(displayDuration);
-      } else if (typeof displayDuration === 'number') {
-        durationSeconds = displayDuration;
-      }
-      
-      // Set the new track (this will automatically stop the previous track)
-      setCurrentTrack({
-        id: id || title,
+      // Transform track to playable format for store
+      const playableTrack = transformTrackToPlayable({
+        id,
         title,
         artist,
-        duration: durationSeconds,
-        albumArt: displayImage || '',
+        duration: displayDuration,
         isSunoAI,
+        albumArt: displayImage,
         audioUrl,
       });
+      
+      // Set the new track (this will automatically stop the previous track)
+      setCurrentTrack(playableTrack);
       
       // Start playing the new track
       setIsPlaying(true);
@@ -107,38 +74,7 @@ export default function TrackCard({
     setImageLoading(false);
   };
 
-  // Generate optimized Sanity image URL if available
-  const getOptimizedImageUrl = (url?: string) => {
-    if (!url) return '';
-    
-    // If it's already a Sanity URL, add optimization parameters
-    if (url.includes('cdn.sanity.io')) {
-      const params = new URLSearchParams({
-        w: '112', // 56px * 2 for retina
-        h: '112',
-        fit: 'crop',
-        crop: 'center',
-        auto: 'format',
-        q: '80'
-      });
-      
-      // Add hotspot crop if available
-      if (coverArt?.hotspot) {
-        const { x, y } = coverArt.hotspot;
-        if (x !== undefined && y !== undefined) {
-          params.set('crop', 'focalpoint');
-          params.set('fp-x', x.toString());
-          params.set('fp-y', y.toString());
-        }
-      }
-      
-      return `${url}?${params.toString()}`;
-    }
-    
-    return url;
-  };
-
-  const optimizedImageUrl = getOptimizedImageUrl(displayImage);
+  const optimizedImageUrl = getOptimizedImageUrl(displayImage, coverArt);
 
   return (
     <div className="bg-cardBg rounded-card shadow p-3 flex items-center gap-4 border border-mutedPurple hover:shadow-lg transition-transform hover:-translate-y-1 cursor-pointer">
