@@ -149,8 +149,8 @@ export const GET_PERSONAS = gql`
 `;
 
 export const GET_PERSONA_WITH_SONGS = gql`
-  query GetPersonaWithSongs($id: ID, $slug: String) {
-    persona(id: $id, slug: $slug) {
+  query GetPersonaWithSongs($slug: String) {
+    allPersona(where: { slug: { current: { eq: $slug } } }) {
       _id
       name
       slug { current }
@@ -181,25 +181,6 @@ export const GET_PERSONA_WITH_SONGS = gql`
         spotify
         youtube
       }
-      songs {
-        _id
-        title
-        slug { current }
-        duration
-        genre
-        mood
-        audioFile {
-          asset {
-            url
-          }
-        }
-        coverArt {
-          asset {
-            url
-          }
-        }
-        releaseDate
-      }
       featuredSong {
         _id
         title
@@ -211,6 +192,25 @@ export const GET_PERSONA_WITH_SONGS = gql`
         }
       }
     }
+    allSong(where: { persona: { slug: { current: { eq: $slug } } } }) {
+      _id
+      title
+      slug { current }
+      duration
+      genre
+      mood
+      audioFile {
+        asset {
+          url
+        }
+      }
+      coverArt {
+        asset {
+          url
+        }
+      }
+      releaseDate
+    }
   }
 `;
 
@@ -219,21 +219,16 @@ export const SEARCH_SONGS = gql`
     searchSongs(query: $query) {
       id
       title
-      slug
+      slug { current }
       duration
       genre
-      audioUrl
       coverArt {
-        url
-        alt
-      }
-      persona {
-        id
-        name
-        slug
-        profileImage {
+        asset {
           url
         }
+      }
+      persona {
+        name
       }
       tags
       releaseDate
