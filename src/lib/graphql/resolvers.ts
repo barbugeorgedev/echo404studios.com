@@ -1,8 +1,65 @@
 import { sanityClient } from '../sanity';
 
+interface QueryContext {
+  limit?: number;
+  offset?: number;
+  genre?: string;
+  mood?: string;
+}
+
+interface SongQueryContext extends QueryContext {
+  id?: string;
+  slug?: string;
+}
+
+interface SearchQueryContext {
+  query?: string;
+}
+
+interface StatsQueryContext {
+  songId?: string;
+}
+
+interface TrackPlayContext {
+  songId: string;
+  sessionId: string;
+  durationPlayed: number;
+}
+
+interface TrackDownloadContext {
+  songId: string;
+  sessionId: string;
+}
+
+interface PersonaContext {
+  id?: string;
+  limit?: number;
+  offset?: number;
+}
+
+interface SanitySong {
+  _id: string;
+  id?: string;
+  [key: string]: unknown;
+}
+
+interface SanityPersona {
+  id?: string;
+  _id?: string;
+  [key: string]: unknown;
+}
+
+interface SanityAnalytics {
+  eventType: string;
+  timestamp: string;
+  durationPlayed?: number;
+  completionRate?: number;
+  [key: string]: unknown;
+}
+
 export const resolvers = {
   Query: {
-    songs: async (_: any, { limit = 20, offset = 0, genre, mood }: any) => {
+    songs: async (_: unknown, { limit = 20, offset = 0, genre, mood }: QueryContext) => {
       let query = `*[_type == "song" && isPublic == true`;
       if (genre) query += ` && genre == "${genre}"`;
       if (mood) query += ` && "${mood}" in mood`;
@@ -39,9 +96,9 @@ export const resolvers = {
         key
       }`;
       const songs = await sanityClient.fetch(query);
-      return songs.map((song: any) => ({ id: song._id, ...song }));
+      return songs.map((song: SanitySong) => ({ id: song._id, ...song }));
     },
-    song: async (_: any, { id, slug }: any) => {
+    song: async (_: unknown, { id, slug }: SongQueryContext) => {
       const query = id
         ? `*[_type == "song" && _id == "${id}"][0]`
         : `*[_type == "song" && slug.current == "${slug}"][0]`;
@@ -84,7 +141,7 @@ export const resolvers = {
       const song = await sanityClient.fetch(fullQuery);
       return song ? { id: song._id, ...song } : null;
     },
-    personas: async (_: any, { limit = 20, offset = 0 }: any) => {
+    personas: async (_: unknown, { limit = 20, offset = 0 }: PersonaContext) => {
       const query = `*[_type == "persona" && isActive == true] | order(name asc) [${offset}...${offset + limit}] {
         _id,
         name,
@@ -113,9 +170,9 @@ export const resolvers = {
         }
       }`;
       const personas = await sanityClient.fetch(query);
-      return personas.map((persona: any) => ({ id: persona._id, ...persona }));
+      return personas.map((persona: SanityPersona) => ({ id: persona._id, ...persona }));
     },
-    searchSongs: async (_: any, { query }: any) => {
+    searchSongs: async (_: unknown, { query }: SearchQueryContext) => {
       const searchQuery = `*[_type == "song" && isPublic == true && (
         title match "${query}*" ||
         persona->name match "${query}*" ||
@@ -145,27 +202,27 @@ export const resolvers = {
         releaseDate
       }`;
       const songs = await sanityClient.fetch(searchQuery);
-      return songs.map((song: any) => ({ id: song._id, ...song }));
+      return songs.map((song: SanitySong) => ({ id: song._id, ...song }));
     },
-    songStats: async (_: any, { songId }: any) => {
+    songStats: async (_: unknown, { songId }: StatsQueryContext) => {
       const analyticsQuery = `*[_type == "analytics" && song._ref == "${songId}"] {
         eventType,
         timestamp,
         durationPlayed,
         completionRate
       }`;
-      const analytics = await sanityClient.fetch(analyticsQuery);
+      const analytics = await sanityClient.fetch(analyticsQuery) as SanityAnalytics[];
       const stats = {
-        totalPlays: analytics.filter((a: any) => a.eventType === 'play').length,
-        totalDownloads: analytics.filter((a: any) => a.eventType === 'download').length,
-        totalLikes: analytics.filter((a: any) => a.eventType === 'like').length,
-        totalShares: analytics.filter((a: any) => a.eventType === 'share').length,
-        averageCompletionRate: analytics.filter((a: any) => a.completionRate).reduce((sum: number, a: any) => sum + a.completionRate, 0) / analytics.length || 0,
-        lastPlayedAt: analytics.filter((a: any) => a.eventType === 'play').sort((a: any, b: any) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())[0]?.timestamp
+        totalPlays: analytics.filter((a: SanityAnalytics) => a.eventType === 'play').length,
+        totalDownloads: analytics.filter((a: SanityAnalytics) => a.eventType === 'download').length,
+        totalLikes: analytics.filter((a: SanityAnalytics) => a.eventType === 'like').length,
+        totalShares: analytics.filter((a: SanityAnalytics) => a.eventType === 'share').length,
+        averageCompletionRate: analytics.filter((a: SanityAnalytics) => a.completionRate).reduce((sum: number, a: SanityAnalytics) => sum + (a.completionRate || 0), 0) / analytics.length || 0,
+        lastPlayedAt: analytics.filter((a: SanityAnalytics) => a.eventType === 'play').sort((a: SanityAnalytics, b: SanityAnalytics) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())[0]?.timestamp
       };
       return stats;
     },
-    persona: async (_: any, { id, slug }: any) => {
+    persona: async (_: unknown, { id, slug }: SongQueryContext) => {
       let query;
       if (id) {
         query = `*[_type == "persona" && _id == "${id}"][0]`;
@@ -228,7 +285,7 @@ export const resolvers = {
     }
   },
   Mutation: {
-    trackPlay: async (_: any, { songId, sessionId, durationPlayed }: any) => {
+    trackPlay: async (_: unknown, { songId, sessionId, durationPlayed }: TrackPlayContext) => {
       const completionRate = await calculateCompletionRate(songId, durationPlayed);
       await sanityClient.create({
         _type: 'analytics',
@@ -244,7 +301,7 @@ export const resolvers = {
       });
       return true;
     },
-    trackDownload: async (_: any, { songId, sessionId }: any) => {
+    trackDownload: async (_: unknown, { songId, sessionId }: TrackDownloadContext) => {
       await sanityClient.create({
         _type: 'analytics',
         song: {
@@ -259,7 +316,7 @@ export const resolvers = {
     }
   },
   Persona: {
-    songs: async (persona: any) => {
+    songs: async (persona: SanityPersona) => {
       const query = `*[_type == "song" && persona._ref == "${persona.id}" && isPublic == true] | order(releaseDate desc) {
         _id,
         title,
@@ -275,12 +332,13 @@ export const resolvers = {
         releaseDate
       }`;
       const songs = await sanityClient.fetch(query);
-      return songs.map((song: any) => ({ id: song._id, ...song }));
+      return songs.map((song: SanitySong) => ({ id: song._id, ...song }));
     }
   },
   Song: {
-    stats: async (song: any) => {
-      return resolvers.Query.songStats(null, { songId: song.id });
+    stats: async (song: SanitySong) => {
+      const songId = song.id || song._id;
+      return resolvers.Query.songStats(null, { songId });
     }
   }
 };

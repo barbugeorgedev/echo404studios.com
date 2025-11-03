@@ -62,7 +62,7 @@ export function useAudioPlayer(options: UseAudioPlayerOptions = {}) {
       setState(prev => ({ ...prev, isPlaying: false }));
     };
     const handleEnded = () => setState(prev => ({ ...prev, isPlaying: false, currentTime: 0 }));
-    const handleError = (error: any) => {
+    const handleError = (error: Event) => {
       console.error('Audio error event:', error);
       setState(prev => ({ ...prev, error: 'Failed to load audio', loading: false }));
     };
