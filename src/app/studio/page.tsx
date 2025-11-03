@@ -2,10 +2,12 @@
 import { FaPlay, FaUsers, FaChartLine, FaRegStar } from "react-icons/fa";
 import { useEffect, useState } from "react";
 import TrackCard from "@/components/studio/TrackCard";
+import ErrorState from "@/components/ui/ErrorState";
 
 interface StudioData {
   totalArtists: number;
   totalTracks: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   featuredTracks: any[];
 }
 
@@ -59,13 +61,37 @@ export default function StudioPage() {
     },
   ];
 
-  if (loading) return <div>Loading...</div>;
-  if (error) return <div>Error: {error}</div>;
+  if (loading) {
+    return (
+      <main className="p-8 space-y-8 max-w-6xl mx-auto">
+        <div className="flex items-center gap-4">
+          <div className="h-1 w-12 bg-gradient-to-r from-electricCyan to-neonPink rounded-full" />
+          <h1 className="text-3xl font-header font-bold text-warmGray">Studio Dashboard</h1>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="bg-cardBg rounded-card p-6 border border-mutedPurple">
+              <div className="flex items-center justify-between">
+                <div className="space-y-2">
+                  <div className="h-4 w-24 bg-mutedPurple/20 rounded animate-pulse" />
+                  <div className="h-8 w-16 bg-mutedPurple/20 rounded animate-pulse" />
+                </div>
+                <div className="w-12 h-12 bg-mutedPurple/20 rounded-full animate-pulse" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </main>
+    );
+  }
+  
+  if (error) return <ErrorState message="Failed to load studio data." error={new Error(error)} />;
 
   return (
-    <div className="p-8 space-y-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-header">Studio Dashboard</h1>
+    <main className="p-8 space-y-8 max-w-6xl mx-auto">
+      <div className="flex items-center gap-4">
+        <div className="h-1 w-12 bg-gradient-to-r from-electricCyan to-neonPink rounded-full" />
+        <h1 className="text-3xl font-header font-bold text-warmGray">Studio Dashboard</h1>
       </div>
 
       {/* Stats Grid */}
@@ -90,17 +116,27 @@ export default function StudioPage() {
       </div>
 
       {/* Featured Tracks */}
-      <div>
-        <h2 className="text-2xl font-header font-bold text-warmGray mb-6 flex items-center gap-2">
-          <FaPlay className="text-electricCyan" size={24} />
-          Featured Tracks
-        </h2>
-        <div className="space-y-2">
-          {studioData?.featuredTracks?.map((track: any) => (
-            <TrackCard key={track.id} {...track} />
-          ))}
+      <section>
+        <div className="flex items-center gap-4 mb-6">
+          <div className="h-1 w-12 bg-gradient-to-r from-electricCyan to-neonPink rounded-full" />
+          <h2 className="text-2xl font-header font-bold text-warmGray flex items-center gap-2">
+            <FaPlay className="text-electricCyan" size={24} />
+            Featured Tracks
+          </h2>
         </div>
-      </div>
-    </div>
+        {(!studioData?.featuredTracks || studioData.featuredTracks.length === 0) ? (
+          <div className="text-center py-12 text-mutedPurple">
+            <p>No featured tracks available at the moment.</p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+            {studioData.featuredTracks.map((track: any) => (
+              <TrackCard key={track.id} {...track} />
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
   );
 } 

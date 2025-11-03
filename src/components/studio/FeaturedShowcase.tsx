@@ -6,7 +6,6 @@ export interface FeaturedTrack {
   title: string;
   artist: string;
   description: string;
-  isSunoAI: boolean;
 }
 
 interface FeaturedShowcaseProps {
@@ -27,9 +26,6 @@ export default function FeaturedShowcase({ tracks }: FeaturedShowcaseProps) {
           </div>
           <div className="text-lg font-header font-bold text-warmGray mb-1 text-center">{track.title}</div>
           <div className="text-sm text-mutedPurple mb-1 text-center">{track.artist}</div>
-          {track.isSunoAI && (
-            <span className="mb-2 px-2 py-0.5 rounded-full text-xs font-bold bg-neonPink text-white">Suno AI</span>
-          )}
           <div className="text-xs text-warmGray/70 text-center">{track.description}</div>
         </div>
       ))}

@@ -6,7 +6,6 @@ interface Track {
   artist: string;
   duration: number;
   albumArt?: string;
-  isSunoAI: boolean;
   audioUrl?: string;
 }
 
@@ -17,7 +16,6 @@ interface Artist {
   description: string;
   primaryColor: string;
   genre: string;
-  sunoPromptStyle: string;
   totalTracks?: number;
   totalAlbums?: number;
   latestRelease?: string;
@@ -40,7 +38,6 @@ interface Release {
   date: string;
   youtubeUrl: string;
   genre: string;
-  isSunoAI: boolean;
 }
 
 interface FeaturedTrack {
@@ -49,7 +46,6 @@ interface FeaturedTrack {
   artist: string;
   cover: string;
   description: string;
-  isSunoAI: boolean;
   plays: number;
 }
 
@@ -60,6 +56,10 @@ interface PlayerState {
   muted: boolean;
   progress: number;
   duration: number;
+  shuffle: boolean;
+  repeat: 'off' | 'all' | 'one';
+  isPlaylistDrawerOpen: boolean;
+  isSidebarCollapsed: boolean;
 }
 
 interface StudioState {
@@ -71,6 +71,11 @@ interface StudioState {
 }
 
 interface AppState extends PlayerState, StudioState {
+  // Playlist
+  playlist: Track[];
+  currentPlaylistIndex: number;
+  playlistTitle: string | null;
+  
   // Player actions
   setCurrentTrack: (track: Track | null) => void;
   setIsPlaying: (playing: boolean) => void;
@@ -78,6 +83,15 @@ interface AppState extends PlayerState, StudioState {
   setMuted: (muted: boolean) => void;
   setProgress: (progress: number) => void;
   setDuration: (duration: number) => void;
+  setShuffle: (shuffle: boolean) => void;
+  setRepeat: (repeat: 'off' | 'all' | 'one') => void;
+  setIsPlaylistDrawerOpen: (open: boolean) => void;
+  setIsSidebarCollapsed: (collapsed: boolean) => void;
+  
+  // Playlist actions
+  setPlaylist: (tracks: Track[], title?: string | null) => void;
+  playNext: () => void;
+  playPrevious: () => void;
   
   // Studio actions
   setArtists: (artists: Artist[]) => void;
@@ -92,7 +106,7 @@ interface AppState extends PlayerState, StudioState {
   fetchReleases: () => Promise<void>;
 }
 
-export const useAppStore = create<AppState>((set) => ({
+export const useAppStore = create<AppState>((set, get) => ({
   // Initial state
   currentTrack: null,
   isPlaying: false,
@@ -100,19 +114,112 @@ export const useAppStore = create<AppState>((set) => ({
   muted: false,
   progress: 0,
   duration: 0,
+  shuffle: false,
+  repeat: 'off',
+  isPlaylistDrawerOpen: false,
+  isSidebarCollapsed: false,
   artists: [],
   releases: [],
   featuredTracks: [],
   loading: false,
   error: null,
+  playlist: [],
+  currentPlaylistIndex: -1,
+  playlistTitle: null,
 
   // Player actions
-  setCurrentTrack: (track) => set({ currentTrack: track }),
+  setCurrentTrack: (track) => {
+    const state = get();
+    let index = -1;
+    if (track) {
+      index = state.playlist.findIndex(t => t.id === track.id);
+      // If track not in playlist, create a new playlist with just this track
+      if (index === -1) {
+        set({ 
+          currentTrack: track, 
+          currentPlaylistIndex: 0, 
+          playlist: [track],
+          playlistTitle: null 
+        });
+        return;
+      }
+    }
+    set({ currentTrack: track, currentPlaylistIndex: index });
+  },
   setIsPlaying: (playing) => set({ isPlaying: playing }),
   setVolume: (volume) => set({ volume }),
   setMuted: (muted) => set({ muted }),
   setProgress: (progress) => set({ progress }),
   setDuration: (duration) => set({ duration }),
+  setShuffle: (shuffle) => set({ shuffle }),
+  setRepeat: (repeat) => set({ repeat }),
+  setIsPlaylistDrawerOpen: (open) => set({ isPlaylistDrawerOpen: open }),
+  setIsSidebarCollapsed: (collapsed) => set({ isSidebarCollapsed: collapsed }),
+  
+  // Playlist actions
+  setPlaylist: (tracks, title) => set({ playlist: tracks, playlistTitle: title || null }),
+  playNext: () => {
+    const state = get();
+    const { playlist, currentPlaylistIndex, shuffle, isPlaying } = state;
+    if (playlist.length === 0) return;
+    
+    let nextIndex: number;
+    if (shuffle) {
+      // Ensure we don't pick the same track if there are other tracks available
+      if (playlist.length > 1) {
+        do {
+          nextIndex = Math.floor(Math.random() * playlist.length);
+        } while (nextIndex === currentPlaylistIndex && playlist.length > 1);
+      } else {
+        nextIndex = 0;
+      }
+    } else {
+      nextIndex = currentPlaylistIndex < playlist.length - 1 ? currentPlaylistIndex + 1 : 0;
+    }
+    const nextTrack = playlist[nextIndex];
+    
+    // If currently playing, pause first before switching
+    if (isPlaying) {
+      set({ isPlaying: false });
+      // Wait a tick for pause to process, then switch tracks
+      requestAnimationFrame(() => {
+        set({ currentTrack: nextTrack, currentPlaylistIndex: nextIndex, isPlaying: true });
+      });
+    } else {
+      set({ currentTrack: nextTrack, currentPlaylistIndex: nextIndex, isPlaying: true });
+    }
+  },
+  playPrevious: () => {
+    const state = get();
+    const { playlist, currentPlaylistIndex, shuffle, isPlaying } = state;
+    if (playlist.length === 0) return;
+    
+    let prevIndex: number;
+    if (shuffle) {
+      // Ensure we don't pick the same track if there are other tracks available
+      if (playlist.length > 1) {
+        do {
+          prevIndex = Math.floor(Math.random() * playlist.length);
+        } while (prevIndex === currentPlaylistIndex && playlist.length > 1);
+      } else {
+        prevIndex = 0;
+      }
+    } else {
+      prevIndex = currentPlaylistIndex > 0 ? currentPlaylistIndex - 1 : playlist.length - 1;
+    }
+    const prevTrack = playlist[prevIndex];
+    
+    // If currently playing, pause first before switching
+    if (isPlaying) {
+      set({ isPlaying: false });
+      // Wait a tick for pause to process, then switch tracks
+      requestAnimationFrame(() => {
+        set({ currentTrack: prevTrack, currentPlaylistIndex: prevIndex, isPlaying: true });
+      });
+    } else {
+      set({ currentTrack: prevTrack, currentPlaylistIndex: prevIndex, isPlaying: true });
+    }
+  },
 
   // Studio actions
   setArtists: (artists) => set({ artists }),

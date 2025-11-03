@@ -1,6 +1,6 @@
 // App constants
-export const APP_NAME = 'Barbu Music Studio';
-export const APP_URL = 'https://music.barbu.es';
+export const APP_NAME = 'Echo404 Studios';
+export const APP_URL = 'https:// echo404studios.com';
 
 // Default values
 export const DEFAULT_LIMIT = 100;
@@ -30,6 +30,7 @@ export const SEO_DEFAULTS = {
 export const ERROR_MESSAGES = {
   LOADING_TRACKS: 'Failed to load tracks.',
   LOADING_ARTIST: 'Failed to load artist.',
+  LOADING_HOME: 'Failed to load homepage content.',
   NO_TRACKS: 'No tracks found.',
   NO_TRACKS_GENRE: 'No tracks found in this genre.',
   NO_TRACKS_ARTIST: 'No tracks found for this artist.',

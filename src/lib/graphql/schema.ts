@@ -58,6 +58,7 @@ export const typeDefs = gql`
     instagram: String
     spotify: String
     youtube: String
+    youtubeMusic: String
   }
 
   type AnalyticsEvent {

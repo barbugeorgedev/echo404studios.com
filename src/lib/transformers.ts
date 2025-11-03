@@ -48,7 +48,6 @@ export const transformSanitySongToTrack = (song: SanitySong, artist?: SanityPers
     title: song.title,
     artist: song.persona?.name || artist?.name || '',
     duration: durationFormatter.format(song.duration),
-    isSunoAI: true,
     genre: song.genre || '',
     albumArt: song.coverArt?.asset?.url || '',
     audioUrl: song.audioFile?.asset?.url || '',
@@ -75,7 +74,6 @@ export const transformTrackToPlayable = (track: Track): PlayableTrack => {
     artist: track.artist,
     duration: durationFormatter.parse(track.duration),
     albumArt: track.albumArt || '',
-    isSunoAI: track.isSunoAI,
     audioUrl: track.audioUrl,
   };
 };

@@ -5,7 +5,6 @@ export interface StudioArtist {
   description: string;
   primaryColor: string; // Individual branding color
   genre: string;
-  sunoPromptStyle: string; // Typical Suno AI prompts used
   youtubeChannelId?: string;
   avatar?: string;
   totalTracks?: number;

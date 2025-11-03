@@ -14,7 +14,6 @@ interface Artist {
   description: string;
   primaryColor: string;
   genre: string;
-  sunoPromptStyle: string;
   totalTracks?: number;
   totalAlbums?: number;
   latestRelease?: string;
@@ -27,7 +26,6 @@ interface Track {
   title: string;
   artist: string;
   duration: string;
-  isSunoAI: boolean;
   albumArt?: string;
 }
 
@@ -41,7 +39,6 @@ interface SearchResult {
   primaryColor?: string;
   genre?: string;
   duration?: string;
-  isSunoAI?: boolean;
   albumArt?: string;
   cover?: string;
   year?: number;

@@ -11,10 +11,9 @@ interface AudioDurationCalculatorProps {
 export default function AudioDurationCalculator({ 
   audioUrl, 
   fallbackDuration = '0:00',
-  onDurationCalculated,
-  className = ''
+  onDurationCalculated
 }: AudioDurationCalculatorProps) {
-  const [calculatedDuration, setCalculatedDuration] = useState<string>('');
+  const [, setCalculatedDuration] = useState<string>('');
 
   useEffect(() => {
     const calculateDuration = async () => {
@@ -28,21 +27,17 @@ export default function AudioDurationCalculator({
       }
 
       try {
-        console.log('Calculating duration for audio URL:', audioUrl);
         const durationSeconds = await getAudioDuration(audioUrl);
         
         if (durationSeconds > 0) {
           const formattedDuration = formatDuration(durationSeconds);
-          console.log('Calculated duration:', formattedDuration);
           setCalculatedDuration(formattedDuration);
           onDurationCalculated?.(formattedDuration);
         } else {
-          console.log('Duration calculation returned 0, using fallback');
           setCalculatedDuration('0:00');
           onDurationCalculated?.('0:00');
         }
-      } catch (error) {
-        console.error('Failed to calculate duration:', error);
+      } catch {
         const fallback = typeof fallbackDuration === 'number' 
           ? formatDuration(fallbackDuration) 
           : fallbackDuration;
@@ -74,19 +69,15 @@ export function useAudioDuration(audioUrl?: string, fallbackDuration?: string | 
       }
 
       try {
-        console.log('Calculating duration for audio URL:', audioUrl);
         const durationSeconds = await getAudioDuration(audioUrl);
         
         if (durationSeconds > 0) {
           const formattedDuration = formatDuration(durationSeconds);
-          console.log('Calculated duration:', formattedDuration);
           setDuration(formattedDuration);
         } else {
-          console.log('Duration calculation returned 0, using fallback');
           setDuration('0:00');
         }
-      } catch (error) {
-        console.error('Failed to calculate duration:', error);
+      } catch {
         const fallback = typeof fallbackDuration === 'number' 
           ? formatDuration(fallbackDuration) 
           : fallbackDuration || '0:00';

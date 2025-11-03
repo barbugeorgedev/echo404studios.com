@@ -9,7 +9,7 @@ export async function GET() {
       variables: { limit: 20 },
       fetchPolicy: 'no-cache',
     });
-    const releases = data?.trendingSongs || [];
+    const releases = data?.allSong || [];
     return NextResponse.json({ releases });
   } catch {
     return NextResponse.json(

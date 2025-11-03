@@ -11,9 +11,10 @@ export interface CreationStep {
 
 interface CreationProcessProps {
   steps: CreationStep[];
+  showTitle?: boolean;
 }
 
-export default function CreationProcess({ steps }: CreationProcessProps) {
+export default function CreationProcess({ steps, showTitle = true }: CreationProcessProps) {
   const getStatusBg = (status: string) => {
     switch (status) {
       case "completed":
@@ -27,7 +28,7 @@ export default function CreationProcess({ steps }: CreationProcessProps) {
 
   return (
     <div className="space-y-6 p-6">
-      <h2 className="text-2xl font-header font-bold text-warmGray mb-6">Suno AI Creation Process</h2>
+      {showTitle && <h2 className="text-2xl font-header font-bold text-warmGray mb-6">Our Creation Process</h2>}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {steps.map((step: CreationStep) => (
           <div

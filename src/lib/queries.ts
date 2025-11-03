@@ -6,7 +6,6 @@ export const GET_SONGS = gql`
       _id
       title
       slug { current }
-      sunoId
       audioFile {
         asset {
           url
@@ -51,7 +50,6 @@ export const GET_SONG = gql`
       _id
       title
       slug { current }
-      sunoId
       audioFile {
         asset {
           url
@@ -73,7 +71,7 @@ export const GET_SONG = gql`
         _id
         name
         slug { current }
-        bio
+        bioRaw
         profileImage {
           asset {
             url
@@ -89,6 +87,7 @@ export const GET_SONG = gql`
           instagram
           spotify
           youtube
+          youtubeMusic
         }
       }
       lyrics
@@ -106,7 +105,7 @@ export const GET_PERSONAS = gql`
       _id
       name
       slug { current }
-      bio
+      bioRaw
       voiceCharacteristics
       profileImage {
         asset {
@@ -132,6 +131,55 @@ export const GET_PERSONAS = gql`
         instagram
         spotify
         youtube
+        youtubeMusic
+      }
+      isActive
+      featuredSong {
+        _id
+        title
+        slug { current }
+        coverArt {
+          asset {
+            url
+          }
+        }
+      }
+    }
+  }
+`;
+
+export const GET_PERSONAS_FOR_HOMEPAGE = gql`
+  query GetPersonasForHomepage($limit: Int, $offset: Int) {
+    allPersona(limit: $limit, offset: $offset) {
+      _id
+      name
+      slug { current }
+      voiceCharacteristics
+      profileImage {
+        asset {
+          url
+        }
+        hotspot {
+          x
+          y
+        }
+      }
+      bannerImage {
+        asset {
+          url
+        }
+        hotspot {
+          x
+          y
+        }
+      }
+      primaryGenre
+      socialLinks {
+        twitter
+        instagram
+        spotify
+        youtube
+        youtubeMusic
       }
       isActive
       featuredSong {
@@ -154,7 +202,7 @@ export const GET_PERSONA_WITH_SONGS = gql`
       _id
       name
       slug { current }
-      bio
+      bioRaw
       voiceCharacteristics
       primaryGenre
       profileImage {
@@ -180,6 +228,7 @@ export const GET_PERSONA_WITH_SONGS = gql`
         instagram
         spotify
         youtube
+        youtubeMusic
       }
       featuredSong {
         _id
@@ -238,59 +287,87 @@ export const SEARCH_SONGS = gql`
 
 export const GET_FEATURED_SONGS = gql`
   query GetFeaturedSongs {
-    featuredSongs {
-      id
+    allSong(where: { isFeatured: { eq: true }, isPublic: { eq: true } }) {
+      _id
       title
-      slug
-      duration
-      genre
-      mood
-      audioUrl
-      coverArt {
-        url
-        alt
+      slug {
+        current
       }
-      persona {
-        id
-        name
-        slug
-        profileImage {
+      audioFile {
+        asset {
           url
         }
       }
-      stats {
-        totalPlays
-        totalLikes
+      coverArt {
+        asset {
+          url
+        }
+        hotspot {
+          x
+          y
+        }
       }
+      duration
+      genre
+      mood
+      persona {
+        _id
+        name
+        slug {
+          current
+        }
+        profileImage {
+          asset {
+            url
+          }
+        }
+      }
+      releaseDate
+      bpm
+      key
     }
   }
 `;
 
 export const GET_TRENDING_SONGS = gql`
   query GetTrendingSongs($limit: Int) {
-    trendingSongs(limit: $limit) {
-      id
+    allSong(limit: $limit, where: { isPublic: { eq: true } }) {
+      _id
       title
-      slug
-      duration
-      genre
-      audioUrl
-      coverArt {
-        url
-        alt
+      slug {
+        current
       }
-      persona {
-        id
-        name
-        slug
-        profileImage {
+      audioFile {
+        asset {
           url
         }
       }
-      stats {
-        totalPlays
-        totalLikes
+      coverArt {
+        asset {
+          url
+        }
+        hotspot {
+          x
+          y
+        }
       }
+      duration
+      genre
+      persona {
+        _id
+        name
+        slug {
+          current
+        }
+        profileImage {
+          asset {
+            url
+          }
+        }
+      }
+      releaseDate
+      bpm
+      key
     }
   }
 `;
@@ -304,6 +381,139 @@ export const TRACK_PLAY = gql`
 export const TRACK_DOWNLOAD = gql`
   mutation TrackDownload($songId: ID!, $sessionId: String!) {
     trackDownload(songId: $songId, sessionId: $sessionId)
+  }
+`;
+
+export const GET_ALBUMS = gql`
+  query GetAlbums($limit: Int, $offset: Int) {
+    allAlbum(limit: $limit, offset: $offset, where: { isPublic: { eq: true } }) {
+      _id
+      title
+      slug { current }
+      artist {
+        _id
+        name
+        slug { current }
+        profileImage {
+          asset { url }
+        }
+      }
+      releaseDate
+      coverArt {
+        asset { url }
+        hotspot { x y }
+      }
+      genre
+      label
+      spotifyUrl
+      youtubeMusicUrl
+      totalTracks
+      songs {
+        _id
+        title
+        slug { current }
+        audioFile {
+          asset { url }
+        }
+        duration
+      }
+      isPublic
+    }
+  }
+`;
+
+export const GET_ALBUM = gql`
+  query GetAlbum($id: ID, $slug: String) {
+    album(id: $id, slug: $slug) {
+      _id
+      title
+      slug { current }
+      artist {
+        _id
+        name
+        slug { current }
+        profileImage {
+          asset { url }
+        }
+        bannerImage {
+          asset { url }
+        }
+        socialLinks {
+          twitter
+          instagram
+          spotify
+          youtube
+          youtubeMusic
+        }
+      }
+      releaseDate
+      coverArt {
+        asset { url }
+        hotspot { x y }
+      }
+      genre
+      label
+      spotifyUrl
+      youtubeMusicUrl
+      description
+      totalTracks
+      songs {
+        _id
+        title
+        slug { current }
+        audioFile {
+          asset { url }
+        }
+        coverArt {
+          asset { url }
+          hotspot { x y }
+        }
+        duration
+        genre
+        mood
+        persona {
+          _id
+          name
+          slug { current }
+          profileImage {
+            asset { url }
+          }
+        }
+      }
+      isPublic
+    }
+  }
+`;
+
+export const GET_ALBUMS_BY_ARTIST = gql`
+  query GetAlbumsByArtist($artistSlug: String!) {
+    allPersona(where: { slug: { current: { eq: $artistSlug } } }) {
+      _id
+      name
+      slug { current }
+    }
+  }
+  
+  query GetAlbumsByArtistId($artistId: ID!) {
+    allAlbum(where: { artist: { _id: { eq: $artistId } }, isPublic: { eq: true } }) {
+      _id
+      title
+      slug { current }
+      releaseDate
+      coverArt {
+        asset { url }
+        hotspot { x y }
+      }
+      genre
+      totalTracks
+      songs {
+        _id
+        title
+        audioFile {
+          asset { url }
+        }
+      }
+    }
   }
 `;
 

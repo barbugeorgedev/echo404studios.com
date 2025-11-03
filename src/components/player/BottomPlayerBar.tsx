@@ -1,8 +1,8 @@
 "use client";
-import { FaPlay, FaPause, FaStepForward, FaStepBackward, FaVolumeUp, FaVolumeMute } from "react-icons/fa";
+import { FaPlay, FaPause, FaStepForward, FaStepBackward, FaVolumeUp, FaVolumeMute, FaList, FaDownload } from "react-icons/fa";
 import { useAppStore } from "@/lib/store";
 import Image from 'next/image';
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useAudioPlayer } from "@/hooks/useAudioPlayer";
 
 export default function BottomPlayerBar() {
@@ -11,13 +11,16 @@ export default function BottomPlayerBar() {
     isPlaying,
     volume,
     muted,
-    progress,
-    duration,
     setIsPlaying,
     setVolume,
     setMuted,
     setProgress,
     setDuration,
+    playNext,
+    playPrevious,
+    repeat,
+    playlist,
+    setIsPlaylistDrawerOpen,
   } = useAppStore();
 
   const {
@@ -29,9 +32,6 @@ export default function BottomPlayerBar() {
     loadAudio,
     currentTime,
     duration: audioDuration,
-    isPlaying: audioIsPlaying,
-    volume: audioVolume,
-    muted: audioMuted,
     audioRef,
   } = useAudioPlayer({ autoPlay: false });
 
@@ -41,25 +41,33 @@ export default function BottomPlayerBar() {
       loadAudio(currentTrack.audioUrl);
       setAudioVolume(volume);
       setAudioMuted(muted);
-      if (isPlaying) play();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentTrack?.audioUrl]);
 
   // Sync play/pause
   useEffect(() => {
-    if (isPlaying) {
-      play();
-    } else {
-      pause();
-    }
+    // Small delay to ensure audio is loaded
+    const timeoutId = setTimeout(() => {
+      if (isPlaying) {
+        play();
+      } else {
+        pause();
+      }
+    }, 0);
+    
+    return () => clearTimeout(timeoutId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPlaying]);
 
   // Sync volume/mute
   useEffect(() => {
     setAudioVolume(volume);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [volume]);
   useEffect(() => {
     setAudioMuted(muted);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [muted]);
 
   // Remove store's progress/duration from UI logic
@@ -87,16 +95,30 @@ export default function BottomPlayerBar() {
     setProgress(0);
   }, [currentTrack?.audioUrl, setProgress]);
 
-  // Ensure play button returns after song ends
+  // Handle song ending - support repeat mode
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    const handleEnded = () => setIsPlaying(false);
+    const handleEnded = () => {
+      if (repeat === 'one') {
+        // Repeat single song - restart current track
+        audio.currentTime = 0;
+        setIsPlaying(true); // Ensure store state is updated
+        play();
+      } else if (repeat === 'all') {
+        // Repeat all - go to next
+        playNext();
+      } else {
+        // No repeat - just stop
+        setIsPlaying(false);
+      }
+    };
     audio.addEventListener('ended', handleEnded);
     return () => {
       audio.removeEventListener('ended', handleEnded);
     };
-  }, [audioRef.current, setIsPlaying]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [audioRef.current, setIsPlaying, repeat, playNext, play]);
 
   if (!currentTrack) return null;
 
@@ -111,6 +133,30 @@ export default function BottomPlayerBar() {
     const newVolume = parseFloat(e.target.value) / 100;
     setVolume(newVolume);
     setAudioVolume(newVolume);
+  };
+
+  const handleDownload = async () => {
+    if (!currentTrack?.audioUrl) return;
+    
+    try {
+      // Fetch the audio file as a blob to avoid CORS issues
+      const response = await fetch(currentTrack.audioUrl);
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      
+      // Create a temporary anchor element to trigger download
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = `${currentTrack.artist} - ${currentTrack.title}.mp3`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      // Clean up the blob URL
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (error) {
+      console.error('Download failed:', error);
+    }
   };
 
   return (
@@ -136,13 +182,21 @@ export default function BottomPlayerBar() {
       </div>
       <div className="flex flex-col items-center w-1/3">
         <div className="flex items-center gap-4 mb-1">
-          <FaStepBackward className="hover:text-electricCyan transition-colors cursor-pointer" size={22} />
+          <FaStepBackward 
+            className="hover:text-electricCyan transition-colors cursor-pointer" 
+            size={22}
+            onClick={playPrevious}
+          />
           {isPlaying ? (
             <FaPause className="hover:text-electricCyan transition-colors cursor-pointer" size={28} onClick={() => setIsPlaying(false)} />
           ) : (
             <FaPlay className="hover:text-electricCyan transition-colors cursor-pointer" size={28} onClick={() => setIsPlaying(true)} />
           )}
-          <FaStepForward className="hover:text-electricCyan transition-colors cursor-pointer" size={22} />
+          <FaStepForward 
+            className="hover:text-electricCyan transition-colors cursor-pointer" 
+            size={22}
+            onClick={playNext}
+          />
         </div>
         <div className="flex items-center gap-2 w-full">
           <span className="text-xs text-warmGray">{formatTime(elapsed)}</span>
@@ -159,6 +213,30 @@ export default function BottomPlayerBar() {
         </div>
       </div>
       <div className="flex items-center gap-4 w-1/3 justify-end">
+        {/* Download button - hidden until login is implemented */}
+        {false && currentTrack?.audioUrl && (
+          <button
+            onClick={handleDownload}
+            className="hover:text-electricCyan transition-colors cursor-pointer"
+            aria-label="Download current track"
+            title="Download current track"
+          >
+            <FaDownload size={20} />
+          </button>
+        )}
+        <button
+          onClick={() => setIsPlaylistDrawerOpen(true)}
+          className="relative hover:text-electricCyan transition-colors cursor-pointer"
+          aria-label="Show playlist"
+          title="Show playlist"
+        >
+          <FaList size={22} />
+          {playlist.length > 0 && (
+            <span className="absolute -top-1 -right-1 bg-electricCyan text-darkBg text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+              {playlist.length > 99 ? '99+' : playlist.length}
+            </span>
+          )}
+        </button>
         <div className="flex items-center gap-2">
           {muted ? (
             <FaVolumeMute className="hover:text-neonPink transition-colors cursor-pointer" size={22} onClick={() => { setMuted(false); setAudioMuted(false); }} />

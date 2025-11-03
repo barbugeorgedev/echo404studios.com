@@ -1,4 +1,6 @@
 // Sanity CMS shared types
+import type { PortableTextBlock } from '@portabletext/types';
+
 export interface SanityAsset {
   asset?: {
     url?: string;
@@ -20,7 +22,8 @@ export interface SanityPersona {
   _id?: string;
   name?: string;
   slug?: SanitySlug;
-  bio?: string;
+  bio?: string | PortableTextBlock[];
+  voiceCharacteristics?: string[];
   primaryGenre?: string;
   profileImage?: SanityImage;
   bannerImage?: SanityImage;
@@ -29,6 +32,7 @@ export interface SanityPersona {
     instagram?: string;
     spotify?: string;
     youtube?: string;
+    youtubeMusic?: string;
   };
 }
 
@@ -48,6 +52,7 @@ export interface SanitySong {
   lyrics?: string;
   tags?: string[];
   isPublic?: boolean;
+  isFeatured?: boolean;
   releaseDate?: string;
   bpm?: number;
   key?: string;
@@ -55,9 +60,17 @@ export interface SanitySong {
 
 export interface SanityAlbum {
   _id?: string;
-  title?: string;
+  title: string;
   slug?: SanitySlug;
-  coverArt?: SanityImage;
+  artist?: SanityPersona;
   releaseDate?: string;
+  coverArt?: SanityImage;
   genre?: string;
+  label?: string;
+  spotifyUrl?: string;
+  youtubeMusicUrl?: string;
+  description?: string;
+  songs?: Array<{ _id?: string; title?: string; audioFile?: SanityAsset; duration?: number | string; slug?: SanitySlug }>;
+  totalTracks?: number;
+  isPublic?: boolean;
 } 

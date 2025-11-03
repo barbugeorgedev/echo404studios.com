@@ -1,5 +1,5 @@
 {
-  "name": "music.barbu.es",
+  "name": " echo404studios.com",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -11,9 +11,12 @@
     "deploy": "npm run build && npm run start"
   },
   "dependencies": {
+    "@apollo/client": "^3.11.10",
     "@fontsource/inter": "^5.2.6",
     "@fontsource/jetbrains-mono": "^5.2.6",
     "@fontsource/nunito-sans": "^5.2.6",
+    "@portabletext/react": "^4.0.3",
+    "@portabletext/types": "^2.0.15",
     "@sanity/client": "^7.8.0",
     "clsx": "^2.1.1",
     "critters": "^0.0.25",

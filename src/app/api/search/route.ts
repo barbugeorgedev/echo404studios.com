@@ -20,7 +20,6 @@ interface TrackResult {
   description: string;
   duration: string;
   genre: string;
-  isSunoAI: boolean;
   albumArt: string;
 }
 interface AlbumResult {
@@ -61,6 +60,7 @@ export async function GET(request: Request) {
       );
       console.log('Sanity songs result:', songs);
       results.push(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         ...songs.map((song: any) => ({
           type: 'track',
           id: song._id,
@@ -69,7 +69,6 @@ export async function GET(request: Request) {
           description: `${song.genre || ''} • ${song.duration || ''}`,
           duration: song.duration,
           genre: song.genre,
-          isSunoAI: true,
           albumArt: song.albumArt || '',
           logo: song.logo || '',
         }))

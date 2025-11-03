@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { FaPlay, FaPause, FaMusic } from "react-icons/fa";
+import { FaPlay, FaPause, FaMusic, FaDownload } from "react-icons/fa";
 import { useAppStore } from "@/lib/store";
 import Image from 'next/image';
 import { useAudioDuration } from "@/components/ui/AudioDurationCalculator";
@@ -11,19 +11,18 @@ export default function TrackCard({
   title, 
   artist, 
   duration, 
-  isSunoAI, 
   id, 
   logo, 
   audioUrl,
   songImage,
-  coverArt 
+  coverArt,
+  contextTracks,
+  contextTitle
 }: TrackCardProps) {
-  const { setCurrentTrack, setIsPlaying, currentTrack, isPlaying } = useAppStore();
+  const { setPlaylist, setCurrentTrack, setIsPlaying, currentTrack, isPlaying } = useAppStore();
 
   const [imgError, setImgError] = useState(false);
   const [imageLoading, setImageLoading] = useState(true);
-
-  console.log('TrackCard received duration:', duration, 'Type:', typeof duration);
 
   // Use the audio duration hook to calculate duration from audio URL if needed
   const calculatedDuration = useAudioDuration(
@@ -33,7 +32,6 @@ export default function TrackCard({
 
   // Display duration - use calculated duration if available, otherwise use passed duration
   const displayDuration = calculatedDuration || duration || '0:00';
-  console.log('Final displayDuration:', displayDuration);
 
   const isCurrent = currentTrack && currentTrack.id === id;
 
@@ -41,6 +39,9 @@ export default function TrackCard({
   const displayImage = songImage || coverArt?.asset?.url || albumArt;
 
   const handlePlayPause = () => {
+    // If no audio URL, do nothing
+    if (!audioUrl) return;
+    
     // If this track is current and playing, pause it
     if (isCurrent && isPlaying) {
       setIsPlaying(false);
@@ -51,16 +52,45 @@ export default function TrackCard({
         title,
         artist,
         duration: displayDuration,
-        isSunoAI,
         albumArt: displayImage,
         audioUrl,
       });
       
-      // Set the new track (this will automatically stop the previous track)
-      setCurrentTrack(playableTrack);
-      
-      // Start playing the new track
-      setIsPlaying(true);
+      // If a different track is playing, pause first before switching
+      if (isPlaying && currentTrack && currentTrack.id !== id) {
+        setIsPlaying(false);
+        // Wait a tick for pause to process, then switch tracks
+        requestAnimationFrame(() => {
+          if (contextTracks && contextTracks.length > 0) {
+            const playableContextTracks = contextTracks
+              .filter(track => track.audioUrl)
+              .map(track => transformTrackToPlayable(track));
+            
+            setPlaylist(playableContextTracks, contextTitle);
+            setCurrentTrack(playableTrack);
+            setIsPlaying(true);
+          } else {
+            setCurrentTrack(playableTrack);
+            setIsPlaying(true);
+          }
+        });
+      } else {
+        // No track playing or same track, proceed normally
+        // If context tracks are provided (like from an artist page), set them as playlist
+        if (contextTracks && contextTracks.length > 0) {
+          const playableContextTracks = contextTracks
+            .filter(track => track.audioUrl)
+            .map(track => transformTrackToPlayable(track));
+          
+          setPlaylist(playableContextTracks, contextTitle);
+          setCurrentTrack(playableTrack);
+          setIsPlaying(true);
+        } else {
+          // Otherwise, use the default behavior (setCurrentTrack will handle playlist)
+          setCurrentTrack(playableTrack);
+          setIsPlaying(true);
+        }
+      }
     }
   };
 
@@ -74,11 +104,39 @@ export default function TrackCard({
     setImageLoading(false);
   };
 
+  const handleDownload = async (e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent triggering the play action
+    
+    if (!audioUrl) return;
+    
+    try {
+      // Fetch the audio file as a blob to avoid CORS issues
+      const response = await fetch(audioUrl);
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      
+      // Create a temporary anchor element to trigger download
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = `${artist} - ${title}.mp3`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      // Clean up the blob URL
+      window.URL.revokeObjectURL(blobUrl);
+      
+      // TODO: Track download analytics if you want to implement the trackDownload mutation
+    } catch (error) {
+      console.error('Download failed:', error);
+    }
+  };
+
   const optimizedImageUrl = getOptimizedImageUrl(displayImage, coverArt);
 
   return (
-    <div className="bg-cardBg rounded-card shadow p-3 flex items-center gap-4 border border-mutedPurple hover:shadow-lg transition-transform hover:-translate-y-1 cursor-pointer">
-      <div className="w-14 h-14 rounded-lg overflow-hidden relative group">
+    <div className="bg-cardBg rounded-card shadow p-3 flex items-center gap-4 border border-mutedPurple hover:shadow-lg transition-transform hover:-translate-y-1 cursor-pointer group">
+      <div className="w-14 h-14 rounded-lg overflow-hidden relative group/image">
         {imgError || !displayImage ? (
           <div className="w-full h-full bg-cardBg flex items-center justify-center text-2xl">
             <FaMusic className="text-mutedPurple" />
@@ -107,7 +165,7 @@ export default function TrackCard({
         )}
         <button
           onClick={handlePlayPause}
-          className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+          className="absolute inset-0 bg-black/50 opacity-0 group-hover/image:opacity-100 transition-opacity flex items-center justify-center"
           aria-label={isCurrent && isPlaying ? `Pause ${title}` : `Play ${title}`}
         >
           {isCurrent && isPlaying ? <FaPause size={20} /> : <FaPlay size={20} />}
@@ -116,9 +174,6 @@ export default function TrackCard({
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
           <span className="font-header font-bold text-warmGray truncate">{title}</span>
-          {isSunoAI && (
-            <span className="ml-1 px-2 py-0.5 rounded-full text-xs font-bold bg-neonPink text-white">Suno AI</span>
-          )}
           {/* Artist logo if provided */}
           {logo && (
             <Image
@@ -136,7 +191,20 @@ export default function TrackCard({
         </div>
         <div className="text-sm text-mutedPurple truncate">{artist}</div>
       </div>
-      <div className="text-xs text-warmGray/70 font-mono w-12 text-right">{displayDuration}</div>
+      <div className="flex items-center gap-2">
+        <div className="text-xs text-warmGray/70 font-mono w-12 text-right">{displayDuration}</div>
+        {/* Download button - hidden until login is implemented */}
+        {false && audioUrl && (
+          <button
+            onClick={handleDownload}
+            className="p-2 rounded-full bg-electricCyan/20 text-electricCyan hover:bg-electricCyan hover:text-darkBg transition-colors opacity-0 group-hover:opacity-100"
+            aria-label={`Download ${title}`}
+            title={`Download ${title}`}
+          >
+            <FaDownload size={14} />
+          </button>
+        )}
+      </div>
     </div>
   );
 } 

@@ -2,11 +2,35 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   images: {
-    domains: ['api.placeholder.com', 'music.youtube.com', 'cdn.sanity.io'],
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'api.placeholder.com',
+      },
+      {
+        protocol: 'https',
+        hostname: ' echo404studios.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'cdn.sanity.io',
+      },
+    ],
     formats: ['image/webp', 'image/avif'],
   },
   experimental: {
     optimizeCss: true,
+  },
+  turbopack: {
+    // Turbopack configuration to match TypeScript paths
+    resolveAlias: {
+      '@': './src',
+      '@/components': './src/components',
+      '@/lib': './src/lib',
+      '@/hooks': './src/hooks',
+      '@/types': './src/types',
+      '@/styles': './src/styles',
+    },
   },
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production',

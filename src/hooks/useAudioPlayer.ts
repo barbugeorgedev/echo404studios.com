@@ -22,6 +22,7 @@ export function useAudioPlayer(options: UseAudioPlayerOptions = {}) {
   } = options;
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const canPlayHandlerRef = useRef<(() => void) | null>(null);
   const [state, setState] = useState<AudioPlayerState>({
     isPlaying: false,
     currentTime: 0,
@@ -32,18 +33,42 @@ export function useAudioPlayer(options: UseAudioPlayerOptions = {}) {
     error: null,
   });
 
+  // Configure the audio element once available
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    try {
+      audio.preload = preload;
+      // Set crossOrigin to allow CORS playback from CDNs if needed
+      audio.crossOrigin = 'anonymous';
+      // Ensure no autoplay unless explicitly managed
+      audio.autoplay = false;
+    } catch {}
+  }, [preload]);
+
   // Attach event listeners to the DOM <audio> element
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
 
-    const handleLoadedMetadata = () => setState(prev => ({ ...prev, duration: audio.duration, loading: false }));
+    const handleLoadedMetadata = () => {
+      setState(prev => ({ ...prev, duration: audio.duration, loading: false }));
+    };
     const handleTimeUpdate = () => setState(prev => ({ ...prev, currentTime: audio.currentTime }));
-    const handlePlay = () => setState(prev => ({ ...prev, isPlaying: true, loading: false }));
-    const handlePause = () => setState(prev => ({ ...prev, isPlaying: false }));
+    const handlePlay = () => {
+      setState(prev => ({ ...prev, isPlaying: true, loading: false }));
+    };
+    const handlePause = () => {
+      setState(prev => ({ ...prev, isPlaying: false }));
+    };
     const handleEnded = () => setState(prev => ({ ...prev, isPlaying: false, currentTime: 0 }));
-    const handleError = () => setState(prev => ({ ...prev, error: 'Failed to load audio', loading: false }));
-    const handleLoadStart = () => setState(prev => ({ ...prev, loading: true, error: null }));
+    const handleError = (error: any) => {
+      console.error('Audio error event:', error);
+      setState(prev => ({ ...prev, error: 'Failed to load audio', loading: false }));
+    };
+    const handleLoadStart = () => {
+      setState(prev => ({ ...prev, loading: true, error: null }));
+    };
 
     audio.addEventListener('loadedmetadata', handleLoadedMetadata);
     audio.addEventListener('timeupdate', handleTimeUpdate);
@@ -67,21 +92,68 @@ export function useAudioPlayer(options: UseAudioPlayerOptions = {}) {
   const loadAudio = useCallback((src: string) => {
     const audio = audioRef.current;
     if (audio) {
+      // Set attributes before source
+      try {
+        audio.preload = preload;
+        audio.crossOrigin = 'anonymous';
+        audio.autoplay = false;
+      } catch {}
+
+      // Stop current playback and reset position
+      try {
+        audio.pause();
+      } catch {}
+      try {
+        audio.currentTime = 0;
+      } catch {}
+
+      // Clear any pending canplay handler
+      if (canPlayHandlerRef.current) {
+        audio.removeEventListener('canplay', canPlayHandlerRef.current);
+        canPlayHandlerRef.current = null;
+      }
+
+      // Set new source
       audio.src = src;
+
       if (autoPlay) {
-        audio.play().catch(() => {
-          setState(prev => ({ ...prev, isPlaying: false, error: 'Failed to play audio' }));
-        });
+        const handleCanPlay = () => {
+          audio.removeEventListener('canplay', handleCanPlay);
+          audio.play().catch((error) => {
+            console.error('AutoPlay failed:', error);
+            setState(prev => ({ ...prev, isPlaying: false, error: 'Failed to play audio' }));
+          });
+        };
+        audio.addEventListener('canplay', handleCanPlay);
       }
     }
-  }, [autoPlay]);
+  }, [autoPlay, preload]);
 
   const play = useCallback(() => {
     const audio = audioRef.current;
     if (audio) {
-      audio.play().catch(() => {
-        setState(prev => ({ ...prev, isPlaying: false, error: 'Failed to play audio' }));
-      });
+      // If audio is already ready (readyState >= 2 for HAVE_CURRENT_DATA), play immediately
+      if (audio.readyState >= 2) {
+        audio.play().catch((error) => {
+          console.error('Audio play() failed:', error);
+          setState(prev => ({ ...prev, isPlaying: false, error: 'Failed to play audio' }));
+        });
+      } else {
+        // Wait for canplay event - clean up any existing listener first
+        if (canPlayHandlerRef.current) {
+          audio.removeEventListener('canplay', canPlayHandlerRef.current);
+        }
+        const handleCanPlay = () => {
+          audio.removeEventListener('canplay', handleCanPlay);
+          canPlayHandlerRef.current = null;
+          audio.play().catch((error) => {
+            console.error('Audio play() failed:', error);
+            setState(prev => ({ ...prev, isPlaying: false, error: 'Failed to play audio' }));
+          });
+        };
+        canPlayHandlerRef.current = handleCanPlay;
+        audio.addEventListener('canplay', handleCanPlay);
+      }
     }
   }, []);
 

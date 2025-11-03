@@ -6,13 +6,21 @@ export interface TrackCardProps {
   title: string;
   artist: string;
   duration: string;
-  isSunoAI: boolean;
   genre?: string;
   albumArt?: string;
   logo?: string;
   audioUrl?: string;
   songImage?: string;
   coverArt?: SanityImage;
+  contextTracks?: Array<{
+    id: string;
+    title: string;
+    artist: string;
+    duration: string;
+    albumArt?: string;
+    audioUrl?: string;
+  }>;
+  contextTitle?: string;
 }
 
 export interface Track {
@@ -20,7 +28,6 @@ export interface Track {
   title: string;
   artist: string;
   duration: string;
-  isSunoAI: boolean;
   genre?: string;
   albumArt?: string;
   audioUrl?: string;
@@ -38,7 +45,6 @@ export interface PlayableTrack {
   artist: string;
   duration: number;
   albumArt?: string;
-  isSunoAI: boolean;
   audioUrl?: string;
 }
 

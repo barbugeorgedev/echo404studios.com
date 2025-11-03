@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { FaSearch, FaMusic, FaUser, FaCompactDisc, FaPlay, FaExternalLinkAlt } from "react-icons/fa";
+import { FaSearch, FaMusic, FaUser, FaCompactDisc, FaPlay, FaExternalLinkAlt, FaDownload } from "react-icons/fa";
 import { useAppStore } from "@/lib/store";
 import Image from 'next/image';
 
@@ -15,12 +15,12 @@ interface SearchResult {
   primaryColor?: string;
   genre?: string;
   duration?: string;
-  isSunoAI?: boolean;
   albumArt?: string;
   cover?: string;
   year?: number;
   trackCount?: number;
   logo?: string; // Added logo field
+  audioUrl?: string; // Added audioUrl for play functionality
 }
 
 interface SearchResultsProps {
@@ -32,7 +32,7 @@ export default function SearchResults({ query, onResultClick }: SearchResultsPro
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { setCurrentTrack, setIsPlaying } = useAppStore();
+  const { setCurrentTrack, setIsPlaying, currentTrack, isPlaying } = useAppStore();
 
   useEffect(() => {
     if (!query.trim()) {
@@ -73,15 +73,28 @@ export default function SearchResults({ query, onResultClick }: SearchResultsPro
       const durationParts = track.duration.split(':');
       const durationSeconds = parseInt(durationParts[0]) * 60 + parseInt(durationParts[1]);
       
-      setCurrentTrack({
+      const playableTrack = {
         id: track.id,
         title: track.title,
         artist: track.subtitle,
         duration: durationSeconds,
         albumArt: track.albumArt || '',
-        isSunoAI: track.isSunoAI || false,
-      });
-      setIsPlaying(true);
+        audioUrl: track.audioUrl || '',
+      };
+      
+      // If a different track is playing, pause first before switching
+      if (isPlaying && currentTrack && currentTrack.id !== track.id) {
+        setIsPlaying(false);
+        // Wait a tick for pause to process, then switch tracks
+        requestAnimationFrame(() => {
+          setCurrentTrack(playableTrack);
+          setIsPlaying(true);
+        });
+      } else {
+        // No track playing or same track, proceed normally
+        setCurrentTrack(playableTrack);
+        setIsPlaying(true);
+      }
     }
   };
 
@@ -108,6 +121,32 @@ export default function SearchResults({ query, onResultClick }: SearchResultsPro
         return 'border-celestialBlue/20 hover:border-celestialBlue';
       default:
         return 'border-mutedPurple/20 hover:border-mutedPurple';
+    }
+  };
+
+  const handleDownload = async (track: SearchResult, e: React.MouseEvent) => {
+    e.stopPropagation();
+    
+    if (!track.audioUrl) return;
+    
+    try {
+      // Fetch the audio file as a blob to avoid CORS issues
+      const response = await fetch(track.audioUrl);
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      
+      // Create a temporary anchor element to trigger download
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = `${track.subtitle} - ${track.title}.mp3`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      // Clean up the blob URL
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (error) {
+      console.error('Download failed:', error);
     }
   };
 
@@ -174,11 +213,6 @@ export default function SearchResults({ query, onResultClick }: SearchResultsPro
                 <h3 className="font-header font-bold text-warmGray truncate">
                   {result.title}
                 </h3>
-                {result.isSunoAI && (
-                  <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-neonPink text-white">
-                    Suno AI
-                  </span>
-                )}
                 {/* Artist logo for track results */}
                 {result.type === 'track' && result.logo && (
                   <Image
@@ -199,16 +233,29 @@ export default function SearchResults({ query, onResultClick }: SearchResultsPro
             </div>
             <div className="flex items-center gap-2">
               {result.type === 'track' && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handlePlayTrack(result);
-                  }}
-                  className="p-2 rounded-full bg-electricCyan text-darkBg hover:bg-deepPurple transition-colors opacity-0 group-hover:opacity-100"
-                  aria-label={`Play ${result.title}`}
-                >
-                  <FaPlay size={16} />
-                </button>
+                <>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handlePlayTrack(result);
+                    }}
+                    className="p-2 rounded-full bg-electricCyan text-darkBg hover:bg-deepPurple transition-colors opacity-0 group-hover:opacity-100"
+                    aria-label={`Play ${result.title}`}
+                  >
+                    <FaPlay size={16} />
+                  </button>
+                  {/* Download button - hidden until login is implemented */}
+                  {false && result.audioUrl && (
+                    <button
+                      onClick={(e) => handleDownload(result, e)}
+                      className="p-2 rounded-full bg-electricCyan/20 text-electricCyan hover:bg-electricCyan hover:text-darkBg transition-colors opacity-0 group-hover:opacity-100"
+                      aria-label={`Download ${result.title}`}
+                      title={`Download ${result.title}`}
+                    >
+                      <FaDownload size={16} />
+                    </button>
+                  )}
+                </>
               )}
               {result.type === 'artist' && result.url && (
                 <Link

@@ -18,6 +18,8 @@ interface TracksPageLayoutProps {
   emptyMessage?: string;
   showGenreFilter?: boolean;
   className?: string;
+  contextTracks?: TrackCardProps[];
+  contextTitle?: string;
 }
 
 export const TracksPageLayout: React.FC<TracksPageLayoutProps> = ({
@@ -30,7 +32,9 @@ export const TracksPageLayout: React.FC<TracksPageLayoutProps> = ({
   error,
   emptyMessage = "No tracks found.",
   showGenreFilter = true,
-  className = ""
+  className = "",
+  contextTracks,
+  contextTitle
 }) => {
   if (loading) {
     return <LoadingState message="Loading tracks..." />;
@@ -42,22 +46,27 @@ export const TracksPageLayout: React.FC<TracksPageLayoutProps> = ({
 
   return (
     <div className={className}>
-      <div className="flex items-center gap-2 mb-6">
+      <div className="flex items-center gap-4 mb-8">
+        <div className="h-1 w-12 bg-gradient-to-r from-electricCyan to-neonPink rounded-full" />
         <FaPlay className="text-electricCyan" size={24} />
         <h2 className="text-2xl font-header font-bold text-warmGray">{title}</h2>
       </div>
       
       {showGenreFilter && genres.length > 1 && (
-        <StyleFilter
-          styles={genres}
-          selected={selectedGenre}
-          onSelect={onGenreChange}
-        />
+        <div className="mb-8">
+          <StyleFilter
+            styles={genres}
+            selected={selectedGenre}
+            onSelect={onGenreChange}
+          />
+        </div>
       )}
       
       <TrackList 
         tracks={tracks}
         emptyMessage={emptyMessage}
+        contextTracks={contextTracks}
+        contextTitle={contextTitle}
       />
     </div>
   );

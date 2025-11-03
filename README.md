@@ -14,6 +14,11 @@ A modern music streaming platform built with Next.js 14, featuring AI-generated 
 - **Search & Discovery**: Find music by artist, genre, or mood
 - **Studio Dashboard**: Manage releases and track performance
 
+## 🚧 Planned Features
+
+- **User Authentication**: Login/registration system for user accounts
+- **Downloads**: Download songs for offline listening (requires authentication)
+
 ## 🛠️ Tech Stack
 
 - **Framework**: Next.js 14 with App Router
