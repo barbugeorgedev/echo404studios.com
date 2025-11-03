@@ -1,3 +1,5 @@
+# -echo404studios.com
+
 # Music Studio - YouTube Music Clone
 
 A modern music streaming platform built with Next.js 14, featuring AI-generated music from Suno AI and integration with YouTube Music as a CMS/backend.
@@ -85,8 +87,8 @@ src/
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/yourusername/music.barbu.es.git
-   cd music.barbu.es
+   git clone https://github.com/yourusername/ echo404studios.com.git
+   cd  echo404studios.com
    ```
 
 2. **Install dependencies**
