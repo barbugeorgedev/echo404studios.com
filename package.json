@@ -22,7 +22,7 @@
     "critters": "^0.0.25",
     "graphql": "^16.11.0",
     "graphql-tag": "^2.12.6",
-    "next": "^15.4.1",
+    "next": "15.4.8",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-icons": "^4.12.0",
